@@ -361,7 +361,7 @@ table.scala tr.gap td{border:0;padding:4px}
       <textarea id="cfgTxt" rows="4" class="mono" readonly hidden style="margin-top:10px" aria-label="Codice di configurazione"></textarea></div>
     <div class="panel"><h2>Archivio della console</h2><p class="hint" style="margin-top:6px">Tutto resta in questo browser. Scaricate l'archivio almeno una volta al mese e conservatelo su Drive: è la vostra copia di sicurezza e serve per aprire la console da un altro computer.</p>
       <div class="btns" style="margin-top:10px"><button class="btn" type="button" id="bDown">Scarica l'archivio</button><label class="btn ghost" for="bFile">Ripristina da archivio<input type="file" id="bFile" accept=".json,application/json" hidden></label></div>
-      <p class="hint">Versione 3.9 · 19 novembre 2026 · prezzo a giornata o a forfait per commessa · l'importazione dice perché ignora una riga · termini di pagamento · con spese, fatture dal registro, file dei dati, conto economico, stampa e modello Excel</p>
+      <p class="hint">Versione 3.10 · 9 dicembre 2026 · le ore su INT non sono mai fatturabili · margine diviso tra commesse e tempo interno · prezzo a giornata o a forfait per commessa · l'importazione dice perché ignora una riga · termini di pagamento · con spese, fatture dal registro, file dei dati, conto economico, stampa e modello Excel</p>
       <p class="hint" id="bInfo" style="margin-top:8px"></p></div>
   </div>
 </section>
@@ -551,7 +551,8 @@ var DH={},CT={};
 var MODI={ore:"A ore",giornata:"A giornata",forfait:"A forfait"};
 function modoLbl(c){if(!c||!c.prezzoModo||c.prezzoModo==="ore")return "A ore";return c.prezzoModo==="giornata"?"A giornata, "+eur(+c.prezzoImporto||0)+" al giorno":"A forfait, "+eur(+c.prezzoImporto||0);}
 function val(e){var p=PM[String(e.persona).toLowerCase()],a=AM[String(e.attivita).toLowerCase()];
-  var fatt=a?!!a.fatt:true,costo=p?e.ore*(+p.costo||0):0,prezzo=a&&fatt?e.ore*(+a.tariffa||0):0;
+  /* su INT nessuna ora è fatturabile, qualunque sia l'attività (es. trasferte per visite commerciali) */
+  var fatt=e.commessa==="INT"?false:(a?!!a.fatt:true),costo=p?e.ore*(+p.costo||0):0,prezzo=a&&fatt?e.ore*(+a.tariffa||0):0;
   var c=CM&&CM[e.commessa];
   if(fatt&&c&&c.codice!=="INT"&&+c.prezzoImporto>0){
     /* a giornata: ogni giorno in cui una persona lavora sulla commessa vale una giornata, divisa tra le sue ore di quel giorno */
@@ -693,8 +694,8 @@ function barChart(list,weeks){var people=[];list.forEach(function(e){if(people.i
   g+="</svg>";g+='<div class="legend">'+people.map(function(p,j){return '<span><i style="background:'+SER[j%SER.length]+'"></i>'+esc(p)+"</span>";}).join("")+"</div>";
   return weeks.length&&list.length?g:'<p class="hint">Nessuna ora registrata nel periodo.</p>';}
 function weeksBetween(a,b,max){var out=[],d=monday(pd(b)),s=monday(pd(a));while(d>=s&&out.length<max){out.unshift(wkey(ymd(d)));d=addD(d,-7);}return out;}
-function renderDash(){var P=period(),per=inP(P),a=agg(per),intOre=per.filter(function(e){return e.commessa==="INT";}).reduce(function(s,e){return s+e.ore;},0);
-  document.getElementById("kpis").innerHTML=[["Ore registrate",fh(a.ore),fh(a.oreF)+" fatturabili ("+pct(a.ore?a.oreF/a.ore:NaN)+")"],["Valore a tariffa",eur(a.prezzo),"quanto valgono le ore ai prezzi di listino"],["Costo delle ore",eur(a.costo),"ore × costo orario di chi le ha fatte"],["Margine sulle ore",eur(a.margine),a.prezzo?pct(a.mPct)+" del valore":"–",a.margine<0],["Tempo interno",pct(a.ore?intOre/a.ore:NaN),fh(intOre)+" h su commerciale, amministrazione, formazione"]].map(function(k){return '<div class="kpi"><span>'+k[0]+'</span><b'+(k[3]?' class="neg"':"")+'>'+k[1]+'</b><small>'+k[2]+"</small></div>";}).join("");
+function renderDash(){var P=period(),per=inP(P),a=agg(per),intOre=per.filter(function(e){return e.commessa==="INT";}).reduce(function(s,e){return s+e.ore;},0),intCosto=per.filter(function(e){return e.commessa==="INT";}).reduce(function(s,e){return s+val(e).costo;},0);
+  document.getElementById("kpis").innerHTML=[["Ore registrate",fh(a.ore),fh(a.oreF)+" fatturabili ("+pct(a.ore?a.oreF/a.ore:NaN)+")"],["Valore a tariffa",eur(a.prezzo),"quanto valgono le ore ai prezzi di listino"],["Costo delle ore",eur(a.costo),"ore × costo orario di chi le ha fatte"],["Margine sulle ore",eur(a.margine),"commesse "+eur(a.prezzo-(a.costo-intCosto))+" · tempo interno "+eur(-intCosto),a.margine<0],["Tempo interno",pct(a.ore?intOre/a.ore:NaN),fh(intOre)+" h sulla commessa INT (attività interne)"]].map(function(k){return '<div class="kpi"><span>'+k[0]+'</span><b'+(k[3]?' class="neg"':"")+'>'+k[1]+'</b><small>'+k[2]+"</small></div>";}).join("");
   var lastDate=per.reduce(function(m,e){return e.data>m?e.data:m;},"");var b=P.a==="9999-12-31"?(lastDate||ymd(new Date())):(P.a<ymd(new Date())?P.a:ymd(new Date()));var aa=P.da==="0000-01-01"?(minDate()||b):P.da;
   document.getElementById("chart").innerHTML=barChart(per,weeksBetween(aa,b,10));
   var rows=personRows(P);document.getElementById("tPers").innerHTML='<thead><tr><th>Persona</th><th>Ruolo</th><th class="n">Ore</th><th class="n">Fatturabili</th><th class="n">Disponibili</th><th class="n">Saturazione</th><th class="n">Costo</th><th class="n">Valore prodotto</th><th>Ultima ora</th></tr></thead><tbody>'+rows.map(function(r){var sat=r.disp?r.a.ore/r.disp:NaN;return '<tr><td>'+esc(r.p.nome)+(r.p.ignoto?' <span class="pill p-bad">non in anagrafica</span>':"")+'</td><td>'+esc(r.p.ruolo)+'</td><td class="n">'+fh(r.a.ore)+'</td><td class="n">'+fh(r.a.oreF)+' <span class="muted">'+pct(r.a.ore?r.a.oreF/r.a.ore:NaN)+'</span></td><td class="n">'+(r.disp||"–")+'</td><td class="n">'+(isFinite(sat)?'<span class="pill '+(sat>1.1?"p-warn":sat<.6?"p-info":"p-ok")+'">'+pct(sat)+"</span>":"–")+'</td><td class="n">'+eur(r.a.costo)+'</td><td class="n">'+eur(r.a.prezzo)+'</td><td>'+(r.a.last?fdate(r.a.last):"–")+"</td></tr>";}).join("")+"</tbody>";
