@@ -62,6 +62,9 @@ h1{font-size:28px} h2{font-size:22px} h3{font-size:18px}
 .kpi b{font-family:var(--f-display);font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;overflow-wrap:anywhere}
 .kpi small{font-size:12px;color:var(--muted)}
 .kpi b.neg{color:var(--bad)}
+.kpi .kdet{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12px;color:var(--ink,inherit);line-height:1.45}
+.kpi .kdet b{font-family:inherit;font-size:12px;font-weight:600;line-height:inherit;color:inherit}
+.kpi .kdet em{font-style:normal;color:var(--muted)}
 .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top;white-space:nowrap}
@@ -206,8 +209,8 @@ table.scala tr.gap td{border:0;padding:4px}
   <div class="period">
     <label for="pSel">Periodo</label>
     <select id="pSel">
-      <option value="mese">Mese in corso</option>
-      <option value="mesePrec">Mese scorso</option>
+      <option value="mese">Mese corrente</option>
+      <option value="mesePrec">Mese precedente</option>
       <option value="sett">Settimana in corso</option>
       <option value="settPrec">Settimana scorsa</option>
       <option value="anno">Anno in corso</option>
@@ -247,7 +250,7 @@ table.scala tr.gap td{border:0;padding:4px}
     <div class="btns"><label for="mStato" class="muted" style="font-size:12px">Mostra</label><select id="mStato"><option value="tutte">Tutte le commesse</option><option value="aperte" selected>Solo aperte</option><option value="attivita">Con ore nel periodo</option></select>
     <button class="btn ghost" type="button" data-print="v-mat">Stampa o salva in PDF</button><button class="btn" type="button" id="xXlsx">Esporta in Excel</button><button class="btn ghost" type="button" id="xCsv">CSV</button><button class="btn ghost" type="button" id="xCopy">Copia tabella</button></div></div>
   <div class="tblwrap"><table id="tMat"></table></div>
-  <p class="hint">Situazione: <span class="pill p-ok">In corso</span> ore nelle ultime due settimane · <span class="pill p-warn">Ferma</span> nessuna ora da oltre 14 giorni · <span class="pill p-bad">Margine negativo</span> il valore a tariffa non copre il costo delle ore · <span class="pill p-warn">Ore non fatturabili alte</span> oltre il 25% del tempo su attività non a tariffa · <span class="pill p-bad">Oltre il piano</span> le ore registrate superano quelle pianificate · <span class="pill p-warn">Sopra il ritmo</span> oggi le ore sono oltre il 10% sopra quelle che il piano prevedeva a questa data · <span class="pill p-warn">Stima oltre il piano</span> al ritmo delle ultime 4 settimane la commessa chiuderà sopra il piano.</p>
+  <p class="hint">Situazione: <span class="pill p-ok">In corso</span> ore nelle ultime due settimane · <span class="pill p-warn">Ferma</span> nessuna ora da oltre 14 giorni · <span class="pill p-bad">Margine negativo</span> il valore a tariffa non copre il costo delle ore · <span class="pill p-warn">Ore non fatturabili alte</span> oltre il 25% del tempo su attività non a tariffa · <span class="pill p-bad">Oltre il piano</span> le ore registrate superano quelle pianificate · <span class="pill p-info">Giornate extra</span> commessa a giornata (survey) con più giornate di quelle previste: sono pagate e vanno fatturate · <span class="pill p-warn">Sopra il ritmo</span> oggi le ore sono oltre il 10% sopra quelle che il piano prevedeva a questa data · <span class="pill p-warn">Stima oltre il piano</span> al ritmo delle ultime 4 settimane la commessa chiuderà sopra il piano.</p>
 </section>
 
 <!-- COMMESSA -->
@@ -258,8 +261,8 @@ table.scala tr.gap td{border:0;padding:4px}
     <div class="seg" role="group" aria-label="Periodo di valutazione della commessa" id="cSeg">
       <button type="button" data-p="avvio" aria-pressed="true">Dall'avvio</button>
       <button type="button" data-p="4sett" aria-pressed="false">Ultime 4 settimane</button>
-      <button type="button" data-p="mese" aria-pressed="false">Mese in corso</button>
-      <button type="button" data-p="mesePrec" aria-pressed="false">Mese scorso</button>
+      <button type="button" data-p="mese" aria-pressed="false">Mese corrente</button>
+      <button type="button" data-p="mesePrec" aria-pressed="false">Mese precedente</button>
       <button type="button" data-p="sett" aria-pressed="false">Settimana</button>
       <button type="button" data-p="custom" aria-pressed="false">Intervallo…</button>
     </div>
@@ -271,6 +274,7 @@ table.scala tr.gap td{border:0;padding:4px}
     <div id="cPianoBody"></div>
     <div class="pform">
       <div><label for="pOre">Ore pianificate</label><input type="number" id="pOre" min="0" step="1" inputmode="numeric" placeholder="es. 240"></div>
+      <div id="pGgW" hidden><label for="pGg">Giornate previste</label><input type="number" id="pGg" min="0" step="1" inputmode="numeric" placeholder="es. 6"></div>
       <div><label for="pIni">Inizio</label><input type="date" id="pIni"></div>
       <div><label for="pFine">Fine prevista</label><input type="date" id="pFine"></div>
       <button class="btn" type="button" id="pSalva">Salva il piano</button>
@@ -361,7 +365,7 @@ table.scala tr.gap td{border:0;padding:4px}
       <textarea id="cfgTxt" rows="4" class="mono" readonly hidden style="margin-top:10px" aria-label="Codice di configurazione"></textarea></div>
     <div class="panel"><h2>Archivio della console</h2><p class="hint" style="margin-top:6px">Tutto resta in questo browser. Scaricate l'archivio almeno una volta al mese e conservatelo su Drive: è la vostra copia di sicurezza e serve per aprire la console da un altro computer.</p>
       <div class="btns" style="margin-top:10px"><button class="btn" type="button" id="bDown">Scarica l'archivio</button><label class="btn ghost" for="bFile">Ripristina da archivio<input type="file" id="bFile" accept=".json,application/json" hidden></label></div>
-      <p class="hint">Versione 3.10 · 9 dicembre 2026 · le ore su INT non sono mai fatturabili · margine diviso tra commesse e tempo interno · prezzo a giornata o a forfait per commessa · l'importazione dice perché ignora una riga · termini di pagamento · con spese, fatture dal registro, file dei dati, conto economico, stampa e modello Excel</p>
+      <p class="hint">Versione 3.11 · 10 dicembre 2026 · nei riquadri valore e costo le tariffe e i costi orari usati · giornate previste ed extra pagate sulle commesse a giornata (survey), trasferte comprese · le ore su INT non sono mai fatturabili · margine diviso tra commesse e tempo interno · prezzo a giornata o a forfait per commessa · l'importazione dice perché ignora una riga · termini di pagamento · con spese, fatture dal registro, file dei dati, conto economico, stampa e modello Excel</p>
       <p class="hint" id="bInfo" style="margin-top:8px"></p></div>
   </div>
 </section>
@@ -545,14 +549,16 @@ function minDate(){var m=null;S.entries.forEach(function(e){if(!m||e.data<m)m=e.
 var PM,AM,CM,KM;
 function maps(){KM={};S.categorie.forEach(function(k){KM[k.nome.toLowerCase()]=k;});PM={};S.persone.forEach(function(p){PM[p.nome.toLowerCase()]=p;});AM={};S.attivita.forEach(function(a){AM[a.nome.toLowerCase()]=a;});CM={};S.commesse.forEach(function(c){CM[c.codice]=c;});
   /* prezzo a giornata o a forfait: ore fatturabili per persona-giorno e per commessa */
-  DH={};CT={};S.entries.forEach(function(e){var c=CM[e.commessa];if(!c||!(c.prezzoModo==="giornata"||c.prezzoModo==="forfait"))return;var a=AM[String(e.attivita).toLowerCase()];if(a&&!a.fatt)return;
+  DH={};CT={};S.entries.forEach(function(e){var c=CM[e.commessa];if(!c||!(c.prezzoModo==="giornata"||c.prezzoModo==="forfait"))return;var a=AM[String(e.attivita).toLowerCase()];if(a&&!a.fatt&&!(c.prezzoModo==="giornata"&&isTrasf(e.attivita)))return;
     var k=e.commessa+"|"+String(e.persona).toLowerCase()+"|"+e.data;DH[k]=(DH[k]||0)+e.ore;CT[e.commessa]=(CT[e.commessa]||0)+e.ore;});}
 var DH={},CT={};
+/* sulle commesse a giornata la trasferta conta sempre come giornata di lavoro, anche se in anagrafica l'attività non fosse fatturabile */
+function isTrasf(n){return /^trasfert/i.test(String(n||"").trim());}
 var MODI={ore:"A ore",giornata:"A giornata",forfait:"A forfait"};
 function modoLbl(c){if(!c||!c.prezzoModo||c.prezzoModo==="ore")return "A ore";return c.prezzoModo==="giornata"?"A giornata, "+eur(+c.prezzoImporto||0)+" al giorno":"A forfait, "+eur(+c.prezzoImporto||0);}
 function val(e){var p=PM[String(e.persona).toLowerCase()],a=AM[String(e.attivita).toLowerCase()];
   /* su INT nessuna ora è fatturabile, qualunque sia l'attività (es. trasferte per visite commerciali) */
-  var fatt=e.commessa==="INT"?false:(a?!!a.fatt:true),costo=p?e.ore*(+p.costo||0):0,prezzo=a&&fatt?e.ore*(+a.tariffa||0):0;
+  var c0=CM&&CM[e.commessa],fatt=e.commessa==="INT"?false:(a?(!!a.fatt||(!!c0&&c0.prezzoModo==="giornata"&&isTrasf(e.attivita))):true),costo=p?e.ore*(+p.costo||0):0,prezzo=a&&fatt?e.ore*(+a.tariffa||0):0;
   var c=CM&&CM[e.commessa];
   if(fatt&&c&&c.codice!=="INT"&&+c.prezzoImporto>0){
     /* a giornata: ogni giorno in cui una persona lavora sulla commessa vale una giornata, divisa tra le sue ore di quel giorno */
@@ -563,6 +569,23 @@ function val(e){var p=PM[String(e.persona).toLowerCase()],a=AM[String(e.attivita
 function agg(list){var o={ore:0,oreF:0,oreS:0,oreC:0,costo:0,prezzo:0,n:list.length,last:null};
   list.forEach(function(e){var v=val(e);o.ore+=e.ore;if(v.fatt)o.oreF+=e.ore;if(v.ruolo==="socia")o.oreS+=e.ore;else o.oreC+=e.ore;o.costo+=v.costo;o.prezzo+=v.prezzo;if(!o.last||e.data>o.last)o.last=e.data;});
   o.margine=o.prezzo-o.costo;o.mPct=o.prezzo?o.margine/o.prezzo:NaN;return o;}
+/* giornate: ogni persona che lavora un giorno su una commessa a giornata conta una giornata (trasferta compresa) */
+function giornate(list,code){var g={};list.forEach(function(e){if(code&&e.commessa!==code)return;var c=CM[e.commessa];if(!c||c.codice==="INT"||c.prezzoModo!=="giornata")return;if(!val(e).fatt)return;g[e.commessa+"|"+String(e.persona).toLowerCase()+"|"+e.data]=1;});return Object.keys(g).length;}
+/* da dove vengono valore e costo: tariffe e costi orari effettivamente usati sulle ore dell'elenco */
+function dettaglio(list){var T={},G={},F={},nf=0,C={};
+  list.forEach(function(e){var v=val(e),c=CM[e.commessa],a=AM[String(e.attivita).toLowerCase()],pk=String(e.persona).toLowerCase(),p=PM[pk];
+    var ck=p?p.nome:e.persona,cc=C[ck]=C[ck]||{ore:0,costo:p?+p.costo||0:null};cc.ore+=e.ore;
+    if(!v.fatt){nf+=e.ore;return;}
+    if(c&&c.codice!=="INT"&&+c.prezzoImporto>0&&c.prezzoModo==="giornata"){var g=G[c.prezzoImporto]=G[c.prezzoImporto]||{k:{},ore:0};g.k[e.commessa+"|"+pk+"|"+e.data]=1;g.ore+=e.ore;}
+    else if(c&&c.codice!=="INT"&&+c.prezzoImporto>0&&c.prezzoModo==="forfait"){var f=F[c.codice]=F[c.codice]||{ore:0,val:0};f.ore+=e.ore;f.val+=v.prezzo;}
+    else{var t=a?+a.tariffa||0:0,x=T[t]=T[t]||{ore:0,att:{}};x.ore+=e.ore;if(a)x.att[a.nome]=1;}});
+  var tar=[];Object.keys(T).map(Number).sort(function(x,y){return y-x;}).forEach(function(t){tar.push('<b>'+eur(t)+'/h</b> × '+fh(T[t].ore)+' h <em>('+esc(Object.keys(T[t].att).join(", ")||"attività non in anagrafica")+')</em>');});
+  Object.keys(G).map(Number).sort(function(x,y){return y-x;}).forEach(function(pz){var n=Object.keys(G[pz].k).length;tar.push('<b>'+n+(n===1?' giornata':' giornate')+' × '+eur(pz)+'</b> <em>(prezzo a giornata, '+fh(G[pz].ore)+' h)</em>');});
+  Object.keys(F).sort().forEach(function(k){var f=F[k];tar.push('<b>forfait '+esc(k)+'</b>: '+fh(f.ore)+' h a '+eur(f.ore?f.val/f.ore:0)+'/h <em>(forfait '+eur(+CM[k].prezzoImporto)+')</em>');});
+  if(nf)tar.push(fh(nf)+' h non fatturabili <em>(valgono 0)</em>');
+  var cos=Object.keys(C).sort().map(function(n){var c=C[n];return c.costo===null?'<b>'+esc(n)+'</b>: costo orario mancante <em>('+fh(c.ore)+' h)</em>':'<b>'+esc(n)+'</b> '+eur(c.costo)+'/h × '+fh(c.ore)+' h';});
+  return {tar:tar.length?tar.join("<br>"):'<em>nessuna ora</em>',cos:cos.length?cos.join("<br>"):'<em>nessuna ora</em>'};}
+function kpiHtml(k){return '<div class="kpi"><span>'+k[0]+'</span><b'+(k[3]?' class="neg"':"")+">"+k[1]+"</b><small>"+k[2]+"</small>"+(k[4]?'<small class="kdet">'+k[4]+"</small>":"")+"</div>";}
 function inP(P){return S.entries.filter(function(e){return e.data>=P.da&&e.data<=P.a;});}
 function allCodes(){var s={};S.commesse.forEach(function(c){s[c.codice]=1;});S.entries.forEach(function(e){s[e.commessa]=1;});S.spese.forEach(function(e){s[e.commessa]=1;});S.ricavi.forEach(function(e){s[e.commessa]=1;});return Object.keys(s).sort(function(a,b){return a==="INT"?1:b==="INT"?-1:a<b?-1:1;});}
 /* avanzamento rispetto al piano: ore pianificate distribuite in modo uniforme tra inizio e fine prevista */
@@ -577,8 +600,12 @@ function piano(code){var c=CM[code]||{},mine=S.entries.filter(function(e){return
   o.expected=o.at(asOf);
   o.stima=(!chiusa&&end&&end>today)?used+rate*days(today,end):used;
   o.pct=plan?used/plan:NaN;
+  o.gMode=c.prezzoModo==="giornata";o.gPrezzo=+c.prezzoImporto||0;o.gPlan=o.gMode?(+c.giornatePiano||0):0;o.gFatte=o.gMode?giornate(mine,code):0;o.gExtra=Math.max(0,o.gFatte-o.gPlan);
   return o;}
-function pianoPill(p){if(!p.plan)return null;
+function pianoPill(p){
+  /* commesse a giornata (survey): le giornate oltre il piano sono pagate, quindi non sono un problema ma una cosa da fatturare */
+  if(p.gMode){if(p.gPlan&&p.gExtra)return ["p-info","Giornate extra +"+p.gExtra+", da fatturare"];return null;}
+  if(!p.plan)return null;
   if(p.used>p.plan)return ["p-bad","Oltre il piano +"+Math.round((p.used/p.plan-1)*100)+"%"];
   if(!p.chiusa&&p.expected!==null&&p.expected>0&&p.used>p.expected*1.1&&p.used-p.expected>=4)return ["p-warn","Sopra il ritmo"];
   if(!p.chiusa&&p.stima>p.plan*1.05)return ["p-warn","Stima oltre il piano"];
@@ -694,8 +721,8 @@ function barChart(list,weeks){var people=[];list.forEach(function(e){if(people.i
   g+="</svg>";g+='<div class="legend">'+people.map(function(p,j){return '<span><i style="background:'+SER[j%SER.length]+'"></i>'+esc(p)+"</span>";}).join("")+"</div>";
   return weeks.length&&list.length?g:'<p class="hint">Nessuna ora registrata nel periodo.</p>';}
 function weeksBetween(a,b,max){var out=[],d=monday(pd(b)),s=monday(pd(a));while(d>=s&&out.length<max){out.unshift(wkey(ymd(d)));d=addD(d,-7);}return out;}
-function renderDash(){var P=period(),per=inP(P),a=agg(per),intOre=per.filter(function(e){return e.commessa==="INT";}).reduce(function(s,e){return s+e.ore;},0),intCosto=per.filter(function(e){return e.commessa==="INT";}).reduce(function(s,e){return s+val(e).costo;},0);
-  document.getElementById("kpis").innerHTML=[["Ore registrate",fh(a.ore),fh(a.oreF)+" fatturabili ("+pct(a.ore?a.oreF/a.ore:NaN)+")"],["Valore a tariffa",eur(a.prezzo),"quanto valgono le ore ai prezzi di listino"],["Costo delle ore",eur(a.costo),"ore × costo orario di chi le ha fatte"],["Margine sulle ore",eur(a.margine),"commesse "+eur(a.prezzo-(a.costo-intCosto))+" · tempo interno "+eur(-intCosto),a.margine<0],["Tempo interno",pct(a.ore?intOre/a.ore:NaN),fh(intOre)+" h sulla commessa INT (attività interne)"]].map(function(k){return '<div class="kpi"><span>'+k[0]+'</span><b'+(k[3]?' class="neg"':"")+'>'+k[1]+'</b><small>'+k[2]+"</small></div>";}).join("");
+function renderDash(){var P=period(),per=inP(P),a=agg(per),DT=dettaglio(per),intOre=per.filter(function(e){return e.commessa==="INT";}).reduce(function(s,e){return s+e.ore;},0),intCosto=per.filter(function(e){return e.commessa==="INT";}).reduce(function(s,e){return s+val(e).costo;},0);
+  document.getElementById("kpis").innerHTML=[["Ore registrate",fh(a.ore),fh(a.oreF)+" fatturabili ("+pct(a.ore?a.oreF/a.ore:NaN)+")"],["Valore a tariffa",eur(a.prezzo),"quanto valgono le ore ai prezzi di listino",false,DT.tar],["Costo delle ore",eur(a.costo),"ore × costo orario di chi le ha fatte",false,DT.cos],["Margine sulle ore",eur(a.margine),"commesse "+eur(a.prezzo-(a.costo-intCosto))+" · tempo interno "+eur(-intCosto),a.margine<0],["Tempo interno",pct(a.ore?intOre/a.ore:NaN),fh(intOre)+" h sulla commessa INT (attività interne)"]].map(kpiHtml).join("");
   var lastDate=per.reduce(function(m,e){return e.data>m?e.data:m;},"");var b=P.a==="9999-12-31"?(lastDate||ymd(new Date())):(P.a<ymd(new Date())?P.a:ymd(new Date()));var aa=P.da==="0000-01-01"?(minDate()||b):P.da;
   document.getElementById("chart").innerHTML=barChart(per,weeksBetween(aa,b,10));
   var rows=personRows(P);document.getElementById("tPers").innerHTML='<thead><tr><th>Persona</th><th>Ruolo</th><th class="n">Ore</th><th class="n">Fatturabili</th><th class="n">Disponibili</th><th class="n">Saturazione</th><th class="n">Costo</th><th class="n">Valore prodotto</th><th>Ultima ora</th></tr></thead><tbody>'+rows.map(function(r){var sat=r.disp?r.a.ore/r.disp:NaN;return '<tr><td>'+esc(r.p.nome)+(r.p.ignoto?' <span class="pill p-bad">non in anagrafica</span>':"")+'</td><td>'+esc(r.p.ruolo)+'</td><td class="n">'+fh(r.a.ore)+'</td><td class="n">'+fh(r.a.oreF)+' <span class="muted">'+pct(r.a.ore?r.a.oreF/r.a.ore:NaN)+'</span></td><td class="n">'+(r.disp||"–")+'</td><td class="n">'+(isFinite(sat)?'<span class="pill '+(sat>1.1?"p-warn":sat<.6?"p-info":"p-ok")+'">'+pct(sat)+"</span>":"–")+'</td><td class="n">'+eur(r.a.costo)+'</td><td class="n">'+eur(r.a.prezzo)+'</td><td>'+(r.a.last?fdate(r.a.last):"–")+"</td></tr>";}).join("")+"</tbody>";
@@ -714,6 +741,7 @@ function renderDash(){var P=period(),per=inP(P),a=agg(per),intOre=per.filter(fun
   matrixRows(P,"tutte").forEach(function(r){if(r.c.codice==="INT")return;r.sit.forEach(function(s){if(s[1]==="Margine negativo")al.push(["p-bad","Margine",'<b>'+esc(r.c.codice)+'</b>: nel periodo il costo delle ore ('+eur(r.p.costo)+') supera il loro valore a tariffa ('+eur(r.p.prezzo)+').']);
     if(s[1].indexOf("Ferma")===0&&r.c.stato!=="chiusa")al.push(["p-warn","Ferma",'<b>'+esc(r.c.codice)+'</b> è aperta ma nessuno ci registra ore da '+s[1].replace("Ferma da ","")+'. Va chiusa o sollecitata?']);
     if(s[1].indexOf("Oltre il piano")===0)al.push(["p-bad","Piano",'<b>'+esc(r.c.codice)+'</b>: registrate '+fh(r.pi.used)+' h su '+fh(r.pi.plan)+' pianificate ('+pct(r.pi.pct)+').']);
+    if(s[1].indexOf("Giornate extra")===0)al.push(["p-info","Giornate",'<b>'+esc(r.c.codice)+'</b>: '+r.pi.gFatte+' giornate fatte su '+r.pi.gPlan+' previste. Le '+r.pi.gExtra+' in più sono pagate: vanno in fattura'+(r.pi.gPrezzo?' ('+r.pi.gExtra+' × '+eur(r.pi.gPrezzo)+' = '+eur(r.pi.gExtra*r.pi.gPrezzo)+')':'')+'.']);
     if(s[1]==="Sopra il ritmo")al.push(["p-warn","Ritmo",'<b>'+esc(r.c.codice)+'</b>: '+fh(r.pi.used)+' h registrate, a oggi il piano ne prevedeva '+fh(Math.round(r.pi.expected))+'.']);
     if(s[1]==="Stima oltre il piano")al.push(["p-warn","Stima",'<b>'+esc(r.c.codice)+'</b>: al ritmo attuale chiuderà intorno a '+fh(Math.round(r.pi.stima))+' h su '+fh(r.pi.plan)+' pianificate.']);
     if(s[1]==="Ore non fatturabili alte")al.push(["p-warn","Non fatturabili",'<b>'+esc(r.c.codice)+'</b>: '+pct((r.p.ore-r.p.oreF)/r.p.ore)+' delle ore del periodo su attività senza tariffa.']);});});
@@ -742,7 +770,7 @@ document.getElementById("pSalva").addEventListener("click",function(){var c=CM[c
   if(!c){toast("Questa commessa non è in anagrafica: aggiungila prima in Anagrafiche");return;}
   var o=parseFloat(document.getElementById("pOre").value),i=document.getElementById("pIni").value,f=document.getElementById("pFine").value;
   if(f&&i&&f<=i){toast("La fine prevista deve venire dopo l'inizio");return;}
-  c.orePiano=o>0?Math.round(o*10)/10:0;c.inizio=i||c.inizio||"";c.fine=f||"";save();maps();renderCommessa();toast(c.orePiano?"Piano salvato":"Piano tolto");});
+  c.orePiano=o>0?Math.round(o*10)/10:0;if(c.prezzoModo==="giornata"){var gg=parseFloat(document.getElementById("pGg").value);c.giornatePiano=gg>0?Math.round(gg):0;}c.inizio=i||c.inizio||"";c.fine=f||"";save();maps();renderCommessa();toast(c.orePiano||c.giornatePiano?"Piano salvato":"Piano tolto");});
 
 /* grafico cumulato: ore registrate contro ore pianificate, una sola scala */
 var MESI3=["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
@@ -793,12 +821,15 @@ function bindCum(root,m,p){var svg=root.querySelector("svg"),hit=root.querySelec
   hit.addEventListener("mousemove",on);hit.addEventListener("mouseleave",off);
   hit.addEventListener("touchstart",function(e){on(e.touches[0]);},{passive:true});hit.addEventListener("touchmove",function(e){on(e.touches[0]);},{passive:true});hit.addEventListener("touchend",off);}
 function renderPiano(P,c){var p=piano(curC),body=document.getElementById("cPianoBody"),today=ymd(new Date());
-  document.getElementById("pOre").value=p.plan||"";document.getElementById("pIni").value=(c&&c.inizio)||"";document.getElementById("pFine").value=p.end||"";
+  document.getElementById("pOre").value=p.plan||"";document.getElementById("pGgW").hidden=!p.gMode;document.getElementById("pGg").value=p.gPlan||"";document.getElementById("pIni").value=(c&&c.inizio)||"";document.getElementById("pFine").value=p.end||"";
   var h="";
+  if(p.gMode){var gtx='<b>'+p.gFatte+'</b> '+(p.gFatte===1?"giornata fatta":"giornate fatte")+(p.gPlan?' su <b>'+p.gPlan+'</b> previste':' (scrivi qui sotto le giornate previste)')+(p.gPrezzo?' · valore '+eur(p.gFatte*p.gPrezzo):'');
+    if(p.gExtra)gtx+=' · <b>'+p.gExtra+' in più, pagate</b>, da fatturare'+(p.gPrezzo?': '+p.gExtra+' × '+eur(p.gPrezzo)+' = <b>'+eur(p.gExtra*p.gPrezzo)+'</b>':'');
+    h+='<div class="facts" style="margin-bottom:12px"><div><span>Giornate (una per persona al giorno, trasferte comprese)</span>'+gtx+'</div></div>';}
   if(!p.plan){h+='<div class="emptyplan">Per questa commessa non ci sono ancora ore pianificate. Scrivi qui sotto il totale previsto e la data di fine: comparirà la linea del piano e il confronto con le ore registrate.</div>';}
   else{var over=p.used>p.plan,fillW=Math.min(1,p.used/p.plan),mx=over?p.used:p.plan;
-    h+='<div class="prog"><div class="nums"><span class="big">'+fh(p.used)+' h</span><span>su <b>'+fh(p.plan)+' h</b> pianificate</span><span class="pill '+(over?"p-bad":p.pct>.9?"p-warn":"p-info")+'">'+pct(p.pct)+' consumato</span>'+(pianoPill(p)?pills([pianoPill(p)]):"")+'</div>';
-    h+='<div class="track" role="img" aria-label="'+fh(p.used)+' ore su '+fh(p.plan)+' pianificate"><div class="fill" style="width:'+(fillW*p.plan/mx*100)+'%"></div>'+(over?'<div class="over" style="left:'+(p.plan/mx*100)+'%;width:'+((p.used-p.plan)/mx*100)+'%"></div>':'')+(p.expected!==null&&!p.chiusa?'<div class="tick" style="left:calc('+(Math.min(p.expected,mx)/mx*100)+'% - 1px)"></div>':'')+'</div>';
+    h+='<div class="prog"><div class="nums"><span class="big">'+fh(p.used)+' h</span><span>su <b>'+fh(p.plan)+' h</b> pianificate</span><span class="pill '+(over?(p.gMode?"p-info":"p-bad"):p.pct>.9?"p-warn":"p-info")+'">'+pct(p.pct)+' consumato</span>'+(pianoPill(p)?pills([pianoPill(p)]):"")+'</div>';
+    h+='<div class="track" role="img" aria-label="'+fh(p.used)+' ore su '+fh(p.plan)+' pianificate"><div class="fill" style="width:'+(fillW*p.plan/mx*100)+'%"></div>'+(over?'<div class="over" style="'+(p.gMode?'background:var(--muted);':'')+'left:'+(p.plan/mx*100)+'%;width:'+((p.used-p.plan)/mx*100)+'%"></div>':'')+(p.expected!==null&&!p.chiusa?'<div class="tick" style="left:calc('+(Math.min(p.expected,mx)/mx*100)+'% - 1px)"></div>':'')+'</div>';
     h+='<div class="tick-l">'+(p.expected!==null&&!p.chiusa?'<span style="left:'+Math.max(8,Math.min(92,p.expected/mx*100))+'%">previste a oggi: '+fh(Math.round(p.expected))+' h</span>':'')+'</div></div>';
     var f=[];
     if(p.expected!==null&&!p.chiusa){var sc=p.used-p.expected;f.push(["Rispetto al piano a oggi",'<b>'+(sc>=0?"+":"")+fh(Math.round(sc*10)/10)+' h</b> '+(sc>=0?"sopra":"sotto")+' le '+fh(Math.round(p.expected))+' previste']);}
@@ -818,10 +849,10 @@ function renderCommessa(){var codes=allCodes();if(!curC||codes.indexOf(curC)<0)c
   var P=cPeriod(),c=CM[curC]||{codice:curC,nome:"",cliente:"",tipo:"",formula:"",stato:"?",inizio:"",referente:"",note:""};
   document.getElementById("cPerLbl").textContent=P.lbl;renderPiano(P,CM[curC]);
   var mine=S.entries.filter(function(e){return e.commessa===curC;}),per=mine.filter(function(e){return e.data>=P.da&&e.data<=P.a;});
-  var t=agg(mine),a=agg(per);
+  var t=agg(mine),a=agg(per),DT=dettaglio(per);
   document.getElementById("cTit").textContent=curC+(c.nome?" · "+c.nome:"");renderCommCe(curC);
-  document.getElementById("cInfo").innerHTML='<div class="sechead"><h2>Scheda</h2><span>'+pills(situazione(curC,t,a))+'</span></div><div class="info">'+[["Cliente",c.cliente],["Tipo",c.tipo],["Formula",c.formula],["Prezzo",c.codice==="INT"?"–":modoLbl(c)],["Stato",c.stato==="chiusa"?"Chiusa":c.stato==="?"?"Non in anagrafica":"Aperta"],["Inizio",fdate(c.inizio)],["Fine prevista",fdate(c.fine)],["Ore pianificate",c.orePiano?fh(c.orePiano)+" h":""],["Referente",c.referente],["Prima ora registrata",fdate(mine.reduce(function(m,e){return !m||e.data<m?e.data:m;},null))],["Ultima ora registrata",fdate(t.last)],["Note",c.note]].map(function(x){return "<div><span>"+x[0]+"</span><b>"+esc(x[1]||"–")+"</b></div>";}).join("")+"</div>";
-  document.getElementById("cKpi").innerHTML=[["Ore nel periodo",fh(a.ore),fh(t.ore)+" h dall'avvio"],["Valore a tariffa",eur(a.prezzo),eur(t.prezzo)+" dall'avvio"],["Costo delle ore",eur(a.costo),eur(t.costo)+" dall'avvio"],["Margine",eur(a.margine),(a.prezzo?pct(a.mPct):"–")+" nel periodo · "+eur(t.margine)+" dall'avvio",a.margine<0],["Ore fatturabili",pct(a.ore?a.oreF/a.ore:NaN),fh(a.oreF)+" h su "+fh(a.ore)]].map(function(k){return '<div class="kpi"><span>'+k[0]+'</span><b'+(k[3]?' class="neg"':"")+">"+k[1]+"</b><small>"+k[2]+"</small></div>";}).join("");
+  document.getElementById("cInfo").innerHTML='<div class="sechead"><h2>Scheda</h2><span>'+pills(situazione(curC,t,a))+'</span></div><div class="info">'+[["Cliente",c.cliente],["Tipo",c.tipo],["Formula",c.formula],["Prezzo",c.codice==="INT"?"–":modoLbl(c)]].concat(c.prezzoModo==="giornata"?[["Giornate",giornate(mine,curC)+" fatte"+(c.giornatePiano?" su "+c.giornatePiano+" previste"+(giornate(mine,curC)>c.giornatePiano?" · "+(giornate(mine,curC)-c.giornatePiano)+" in più, pagate":""):"")]]:[]).concat([["Stato",c.stato==="chiusa"?"Chiusa":c.stato==="?"?"Non in anagrafica":"Aperta"],["Inizio",fdate(c.inizio)],["Fine prevista",fdate(c.fine)],["Ore pianificate",c.orePiano?fh(c.orePiano)+" h":""],["Referente",c.referente],["Prima ora registrata",fdate(mine.reduce(function(m,e){return !m||e.data<m?e.data:m;},null))],["Ultima ora registrata",fdate(t.last)],["Note",c.note]]).map(function(x){return "<div><span>"+x[0]+"</span><b>"+esc(x[1]||"–")+"</b></div>";}).join("")+"</div>";
+  document.getElementById("cKpi").innerHTML=[["Ore nel periodo",fh(a.ore),fh(t.ore)+" h dall'avvio"],["Valore a tariffa",eur(a.prezzo),eur(t.prezzo)+" dall'avvio · quanto valgono le ore ai prezzi di listino",false,DT.tar],["Costo delle ore",eur(a.costo),eur(t.costo)+" dall'avvio · ore × costo orario di chi le ha fatte",false,DT.cos],["Margine",eur(a.margine),(a.prezzo?pct(a.mPct):"–")+" nel periodo · "+eur(t.margine)+" dall'avvio",a.margine<0],["Ore fatturabili",pct(a.ore?a.oreF/a.ore:NaN),fh(a.oreF)+" h su "+fh(a.ore)]].map(kpiHtml).join("");
   var people=[],acts=[];per.forEach(function(e){if(people.indexOf(e.persona)<0)people.push(e.persona);if(acts.indexOf(e.attivita)<0)acts.push(e.attivita);});people.sort();acts.sort();
   var h='<thead><tr><th>Attività</th>'+people.map(function(p){return '<th class="n">'+esc(p)+"</th>";}).join("")+'<th class="n">Ore</th><th class="n">Tariffa</th><th class="n">Costo</th><th class="n">Valore</th><th class="n">Margine</th></tr></thead><tbody>';
   acts.forEach(function(at){var l=per.filter(function(e){return e.attivita===at;}),g=agg(l),A=AM[at.toLowerCase()];
@@ -1067,9 +1098,9 @@ function renderMove(){var da=document.getElementById("mvDa"),pe=document.getElem
     return '<tr><td><input id="a'+i+'n" data-i="'+i+'" data-f="nome" value="'+esc(a.nome)+'"></td><td class="n"><input id="a'+i+'t" type="number" min="0" step="1" data-i="'+i+'" data-f="tariffa" value="'+a.tariffa+'"></td><td><input id="a'+i+'f" type="checkbox" data-i="'+i+'" data-f="fatt"'+(a.fatt?" checked":"")+' aria-label="Fatturabile"></td><td class="n">'+fh(n)+'</td><td><button class="btn danger small" type="button" data-del="'+i+'">Elimina</button></td></tr>';}).join("")+"</tbody>";
   bindEdit(eA,S.attivita);
   var eC=document.getElementById("eC");eC.innerHTML='<thead><tr><th>Codice</th><th>Descrizione</th><th>Cliente</th><th>Tipo</th><th>Formula</th><th>Prezzo</th><th>Stato</th><th>Inizio</th><th class="n">Ore pianificate</th><th>Fine prevista</th><th>Consegna arredi</th><th>Referente</th><th>Note</th><th></th></tr></thead><tbody>'+S.commesse.map(function(c,i){
-    return '<tr><td><input id="c'+i+'k" data-i="'+i+'" data-f="codice" value="'+esc(c.codice)+'" style="width:110px"'+(c.codice==="INT"?" readonly":"")+'></td><td><input id="c'+i+'n" data-i="'+i+'" data-f="nome" value="'+esc(c.nome)+'" style="min-width:220px"></td><td><input id="c'+i+'c" data-i="'+i+'" data-f="cliente" value="'+esc(c.cliente)+'" style="min-width:160px"></td><td><select id="c'+i+'t" data-i="'+i+'" data-f="tipo">'+TIPI.map(function(t){return "<option"+(t===c.tipo?" selected":"")+">"+t+"</option>";}).join("")+'</select></td><td><input id="c'+i+'f" data-i="'+i+'" data-f="formula" value="'+esc(c.formula)+'" style="min-width:150px"></td><td style="min-width:150px">'+(c.codice==="INT"?"":'<select id="c'+i+'m" data-i="'+i+'" data-f="prezzoModo" style="width:150px">'+Object.keys(MODI).map(function(m){return '<option value="'+m+'"'+((c.prezzoModo||"ore")===m?" selected":"")+">"+MODI[m]+"</option>";}).join("")+'</select><input id="c'+i+'v" type="number" min="0" step="1" data-i="'+i+'" data-f="prezzoImporto" value="'+(c.prezzoImporto||"")+'" placeholder="'+((c.prezzoModo==="giornata")?"€ al giorno":(c.prezzoModo==="forfait")?"€ totali":"–")+'" style="width:150px;margin-top:4px;display:block"'+((c.prezzoModo||"ore")==="ore"?" hidden":"")+'>')+'</td><td><select id="c'+i+'s" data-i="'+i+'" data-f="stato"><option value="aperta"'+(c.stato!=="chiusa"?" selected":"")+'>aperta</option><option value="chiusa"'+(c.stato==="chiusa"?" selected":"")+'>chiusa</option></select></td><td><input id="c'+i+'d" type="date" data-i="'+i+'" data-f="inizio" value="'+esc(c.inizio)+'"></td><td class="n">'+(c.codice==="INT"?"":'<input id="c'+i+'p" type="number" min="0" step="1" data-i="'+i+'" data-f="orePiano" value="'+(c.orePiano||"")+'" placeholder="–">')+'</td><td>'+(c.codice==="INT"?"":'<input id="c'+i+'e" type="date" data-i="'+i+'" data-f="fine" value="'+esc(c.fine||"")+'">')+'</td><td>'+(c.codice==="INT"?"":'<input id="c'+i+'g" type="date" data-i="'+i+'" data-f="consegna" value="'+esc(c.consegna||"")+'">')+'</td><td><input id="c'+i+'r" data-i="'+i+'" data-f="referente" value="'+esc(c.referente)+'" style="width:110px"></td><td><input id="c'+i+'o" data-i="'+i+'" data-f="note" value="'+esc(c.note)+'" style="min-width:140px"></td><td>'+(c.codice==="INT"?"":'<button class="btn danger small" type="button" data-del="'+i+'">Elimina</button>')+"</td></tr>";}).join("")+"</tbody>";
+    return '<tr><td><input id="c'+i+'k" data-i="'+i+'" data-f="codice" value="'+esc(c.codice)+'" style="width:110px"'+(c.codice==="INT"?" readonly":"")+'></td><td><input id="c'+i+'n" data-i="'+i+'" data-f="nome" value="'+esc(c.nome)+'" style="min-width:220px"></td><td><input id="c'+i+'c" data-i="'+i+'" data-f="cliente" value="'+esc(c.cliente)+'" style="min-width:160px"></td><td><select id="c'+i+'t" data-i="'+i+'" data-f="tipo">'+TIPI.map(function(t){return "<option"+(t===c.tipo?" selected":"")+">"+t+"</option>";}).join("")+'</select></td><td><input id="c'+i+'f" data-i="'+i+'" data-f="formula" value="'+esc(c.formula)+'" style="min-width:150px"></td><td style="min-width:150px">'+(c.codice==="INT"?"":'<select id="c'+i+'m" data-i="'+i+'" data-f="prezzoModo" style="width:150px">'+Object.keys(MODI).map(function(m){return '<option value="'+m+'"'+((c.prezzoModo||"ore")===m?" selected":"")+">"+MODI[m]+"</option>";}).join("")+'</select><input id="c'+i+'v" type="number" min="0" step="1" data-i="'+i+'" data-f="prezzoImporto" value="'+(c.prezzoImporto||"")+'" placeholder="'+((c.prezzoModo==="giornata")?"€ al giorno":(c.prezzoModo==="forfait")?"€ totali":"–")+'" style="width:150px;margin-top:4px;display:block"'+((c.prezzoModo||"ore")==="ore"?" hidden":"")+'><input id="c'+i+'gp" type="number" min="0" step="1" data-i="'+i+'" data-f="giornatePiano" value="'+(c.giornatePiano||"")+'" placeholder="giornate previste" title="Giornate previste (una per persona al giorno, trasferte comprese): quelle in più sono pagate" style="width:150px;margin-top:4px;display:block"'+(c.prezzoModo==="giornata"?"":" hidden")+'>')+'</td><td><select id="c'+i+'s" data-i="'+i+'" data-f="stato"><option value="aperta"'+(c.stato!=="chiusa"?" selected":"")+'>aperta</option><option value="chiusa"'+(c.stato==="chiusa"?" selected":"")+'>chiusa</option></select></td><td><input id="c'+i+'d" type="date" data-i="'+i+'" data-f="inizio" value="'+esc(c.inizio)+'"></td><td class="n">'+(c.codice==="INT"?"":'<input id="c'+i+'p" type="number" min="0" step="1" data-i="'+i+'" data-f="orePiano" value="'+(c.orePiano||"")+'" placeholder="–">')+'</td><td>'+(c.codice==="INT"?"":'<input id="c'+i+'e" type="date" data-i="'+i+'" data-f="fine" value="'+esc(c.fine||"")+'">')+'</td><td>'+(c.codice==="INT"?"":'<input id="c'+i+'g" type="date" data-i="'+i+'" data-f="consegna" value="'+esc(c.consegna||"")+'">')+'</td><td><input id="c'+i+'r" data-i="'+i+'" data-f="referente" value="'+esc(c.referente)+'" style="width:110px"></td><td><input id="c'+i+'o" data-i="'+i+'" data-f="note" value="'+esc(c.note)+'" style="min-width:140px"></td><td>'+(c.codice==="INT"?"":'<button class="btn danger small" type="button" data-del="'+i+'">Elimina</button>')+"</td></tr>";}).join("")+"</tbody>";
   bindEdit(eC,S.commesse);
-  [].forEach.call(eC.querySelectorAll('[data-f="prezzoModo"]'),function(sel){sel.addEventListener("change",function(){var v=sel.parentNode.querySelector('[data-f="prezzoImporto"]');v.hidden=sel.value==="ore";v.placeholder=sel.value==="giornata"?"€ al giorno":sel.value==="forfait"?"€ totali":"–";if(sel.value!=="ore")v.focus();});});
+  [].forEach.call(eC.querySelectorAll('[data-f="prezzoModo"]'),function(sel){sel.addEventListener("change",function(){var v=sel.parentNode.querySelector('[data-f="prezzoImporto"]');v.hidden=sel.value==="ore";var gp=sel.parentNode.querySelector('[data-f="giornatePiano"]');if(gp)gp.hidden=sel.value!=="giornata";v.placeholder=sel.value==="giornata"?"€ al giorno":sel.value==="forfait"?"€ totali":"–";if(sel.value!=="ore")v.focus();});});
   var eK=document.getElementById("eK");eK.innerHTML='<thead><tr><th>Categoria (come nel registro spese)</th><th>Voce del conto economico</th><th>Riga del modello Excel</th><th class="n">Spese registrate</th><th></th></tr></thead><tbody>'+S.categorie.map(function(k,i){var n=S.spese.filter(function(s){return String(s.categoria).toLowerCase()===k.nome.toLowerCase();}).length;
     return '<tr><td><input id="k'+i+'n" data-i="'+i+'" data-f="nome" value="'+esc(k.nome)+'" style="min-width:240px"></td><td><select id="k'+i+'v" data-i="'+i+'" data-f="voce">'+Object.keys(VOCI).map(function(v){return '<option value="'+v+'"'+(k.voce===v?" selected":"")+">"+VOCI[v]+"</option>";}).join("")+'</select></td><td><select id="k'+i+'r" data-i="'+i+'" data-f="riga"><option value="">Automatica ('+rigaCat({nome:k.nome},k.voce)+')</option>'+MOD_RIGHE.filter(function(r){return r[0]>=16;}).map(function(r){return '<option value="'+r[0]+'"'+(+k.riga===r[0]?" selected":"")+">"+r[0]+" · "+esc(r[1])+"</option>";}).join("")+'</select></td><td class="n">'+n+'</td><td>'+(n?'<span class="muted" style="font-size:12px">in uso</span>':'<button class="btn danger small" type="button" data-del="'+i+'">Elimina</button>')+"</td></tr>";}).join("")+"</tbody>";
   bindEdit(eK,S.categorie);
@@ -1114,7 +1145,7 @@ function importCommesse(rows,file){
   if(hi<0)return {err:"Nel file "+file+" non trovo la colonna «Codice». Serve un elenco con almeno codice e descrizione."};
   var H=rows[hi].map(function(h){return String(h==null?"":h).trim().toLowerCase();});
   var col=function(){for(var i=0;i<arguments.length;i++){var k=H.indexOf(arguments[i]);if(k>=0)return k;}return -1;};
-  var C={codice:col("codice"),nome:col("commessa","descrizione","nome"),cliente:col("cliente"),tipo:col("tipo"),formula:col("formula"),stato:col("stato"),inizio:col("inizio"),orePiano:col("ore pianificate"),fine:col("fine prevista"),referente:col("referente"),note:col("note"),consegna:col("consegna arredi","arredi consegnati il")};
+  var C={codice:col("codice"),nome:col("commessa","descrizione","nome"),cliente:col("cliente"),tipo:col("tipo"),formula:col("formula"),stato:col("stato"),inizio:col("inizio"),orePiano:col("ore pianificate"),giornatePiano:col("giornate previste","giornate pianificate"),fine:col("fine prevista"),referente:col("referente"),note:col("note"),consegna:col("consegna arredi","arredi consegnati il")};
   var o={nuove:0,aggiornate:0,uguali:0,scartate:0,motivi:[]},esempi=false;
   if(S.esempio){clearDemo();esempi=true;}
   rows.slice(hi+1).forEach(function(r,k){var g=function(f){var i=C[f];if(i<0)return "";var v=r[i];return v==null?"":v;};
@@ -1127,7 +1158,7 @@ function importCommesse(rows,file){
     var fo=String(g("formula")).trim();if(fo)rec.formula=fo;
     var st=String(g("stato")).trim().toLowerCase();if(st)rec.stato=st.indexOf("chius")===0?"chiusa":"aperta";
     var ini=kcDate(g("inizio"));if(ini)rec.inizio=ini;
-    var op=typeof g("orePiano")==="number"?g("orePiano"):num(g("orePiano"));if(op>0)rec.orePiano=Math.round(op*10)/10;
+    var op=typeof g("orePiano")==="number"?g("orePiano"):num(g("orePiano"));if(op>0)rec.orePiano=Math.round(op*10)/10;var gp=typeof g("giornatePiano")==="number"?g("giornatePiano"):num(g("giornatePiano"));if(gp>0)rec.giornatePiano=Math.round(gp);
     var fi=kcDate(g("fine"));if(fi)rec.fine=fi;
     var co=kcDate(g("consegna"));if(co)rec.consegna=co;
     var rf=String(g("referente")).trim();if(rf)rec.referente=rf;
